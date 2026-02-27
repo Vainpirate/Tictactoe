@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Developer Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #111;
+            color: white;
+            text-align: center;
+            margin: 0;
+            padding: 0;
+        }
+
+        h1 {
+            margin-top: 20px;
+        }
+
+        table {
+            margin: 20px auto;
+            border-collapse: collapse;
+            width: 90%;
+            background: #222;
+        }
+
+        th, td {
+            padding: 10px;
+            border: 1px solid #444;
+        }
+
+        th {
+            background: #333;
+        }
+
+        .gold { background: linear-gradient(45deg, gold, orange); color: black; font-weight: bold; }
+        .silver { background: linear-gradient(45deg, silver, gray); color: black; font-weight: bold; }
+        .bronze { background: linear-gradient(45deg, #cd7f32, brown); color: white; font-weight: bold; }
+
+        .top3 {
+            animation: glow 1.5s infinite alternate;
+        }
+
+        @keyframes glow {
+            from { box-shadow: 0 0 5px #fff; }
+            to { box-shadow: 0 0 20px #0f0; }
+        }
+
+        select {
+            padding: 8px;
+            margin-top: 20px;
+        }
+
+        canvas {
+            margin-top: 30px;
+            background: white;
+            padding: 10px;
+            border-radius: 10px;
+        }
+
+        .logout {
+            margin-top: 20px;
+            display: inline-block;
+            padding: 8px 15px;
+            background: crimson;
+            color: white;
+            text-decoration: none;
+            border-radius: 5px;
+        }
+
+        .logout:hover {
+            background: darkred;
+        }
+    </style>
+</head>
+<body>
+
+<h1>🎮 Developer Dashboard</h1>
+
+<a href="/logout" class="logout">Logout</a>
+
+<table id="leaderboard">
+    <thead>
+        <tr>
+            <th>Rank</th>
+            <th>Name</th>
+            <th>Wins</th>
+            <th>Loss</th>
+            <th>Draw</th>
+            <th>Win %</th>
+            <th>Badge</th>
+        </tr>
+    </thead>
+    <tbody></tbody>
+</table>
+
+<h2>📊 Player Statistics</h2>
+
+<select id="playerSelect" onchange="drawChart()"></select>
+
+<br>
+<canvas id="playerChart" width="400" height="300"></canvas>
+
+<script>
+let allData = {};
+let chart;
+
+function loadStats(){
+    fetch("/stats")
+    .then(res => res.json())
+    .then(data => {
+        allData = data;
+
+        const tbody = document.querySelector("#leaderboard tbody");
+        tbody.innerHTML = "";
+
+        let players = Object.keys(data).map(name => {
+            let total = data[name].wins + data[name].loss + data[name].draw;
+            let winRate = total ? ((data[name].wins/total)*100).toFixed(1) : 0;
+            return {name, ...data[name], total, winRate};
+        });
+
+        players.sort((a,b)=>b.wins - a.wins);
+
+        players.forEach((p,index)=>{
+            let badge = "";
+            let rowClass = "";
+
+            if(index===0){ badge="🥇 Gold"; rowClass="gold top3"; }
+            else if(index===1){ badge="🥈 Silver"; rowClass="silver top3"; }
+            else if(index===2){ badge="🥉 Bronze"; rowClass="bronze top3"; }
+
+            let row = `
+                <tr class="${rowClass}">
+                    <td>${index+1}</td>
+                    <td>${p.name}</td>
+                    <td>${p.wins}</td>
+                    <td>${p.loss}</td>
+                    <td>${p.draw}</td>
+                    <td>${p.winRate}%</td>
+                    <td>${badge}</td>
+                </tr>
+            `;
+            tbody.innerHTML += row;
+        });
+
+        const select = document.getElementById("playerSelect");
+        select.innerHTML = "";
+        players.forEach(p=>{
+            select.innerHTML += `<option value="${p.name}">${p.name}</option>`;
+        });
+
+        drawChart();
+    });
+}
+
+function drawChart(){
+    const player = document.getElementById("playerSelect").value;
+    const data = allData[player];
+
+    if(chart) chart.destroy();
+
+    chart = new Chart(document.getElementById("playerChart"), {
+        type: 'pie',
+        data: {
+            labels: ["Wins","Loss","Draw"],
+            datasets: [{
+                data: [data.wins, data.loss, data.draw],
+                backgroundColor: ["green","red","gray"]
+            }]
+        }
+    });
+}
+
+window.onload = loadStats;
+</script>
+
+</body>
+</html>

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Tic Tac Toe</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+{% if not name %}
+
+<div class="start-screen">
+    <form method="POST">
+        <h2>Enter Your Name</h2>
+        <input type="text" name="name" required>
+        <button type="submit">Start Game</button>
+    </form>
+</div>
+
+{% else %}
+
+<h1>Welcome, {{ name }} 🎮</h1>
+
+<div class="scoreboard">
+    Wins: {{ score[0] }} |
+    Losses: {{ score[1] }} |
+    Draws: {{ score[2] }}
+</div>
+
+<div class="board">
+    {% for i in range(9) %}
+        <a href="/move/{{ i }}" class="cell">{{ board[i] }}</a>
+    {% endfor %}
+</div>
+
+{% if winner %}
+<div class="overlay">
+    {% if winner == "O" %}
+        <h2 class="win">🎉 You Win!</h2>
+    {% elif winner == "X" %}
+        <h2 class="lose">😢 You Lost!</h2>
+    {% else %}
+        <h2 class="draw">🤝 Draw!</h2>
+    {% endif %}
+    <a href="/reset">Play Again</a>
+</div>
+{% endif %}
+
+<a href="/logout">Change Player</a>
+
+{% endif %}
+
+</body>
+</html>
